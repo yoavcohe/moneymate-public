@@ -112,7 +112,8 @@ const curMonth=mk(today());
 const shift=(k,n)=>{const[y,m]=k.split('-').map(Number);const d=new Date(y,m-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
 const mLabel=(k,short)=>{const[y,m]=k.split('-').map(Number);return new Intl.DateTimeFormat('he-IL',short?{month:'short'}:{month:'long',year:'numeric'}).format(new Date(y,m-1,1))};
 const CUR={ILS:'שקל',USD:'דולר',GBP:'לירה שטרלינג'};
-const DEFAULT_CATS=['אוכל','תחבורה','דיור','בילויים','בריאות','קניות','אחר'];
+const DEFAULT_CATS=['אוכל','משכנתא','דיור','ביטוח','רכב','תחבורה','בילויים','מינויים','בריאות','קניות','ילדים וחינוך','חשבונות בית','תקשורת','חופשות','הלוואות ועמלות','מתנות ותרומות','אחר'];
+const NEW_CATS=['משכנתא','ביטוח','רכב','מינויים','ילדים וחינוך','חשבונות בית','תקשורת','חופשות','הלוואות ועמלות','מתנות ותרומות'];
 const PAL=['#0f766e','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6','#84cc16','#f97316','#64748b'];
 
 /* ---------- state ---------- */
@@ -127,6 +128,7 @@ function normalize(){
   state.goals.forEach(g=>{if(g.id==null)g.id=uid();g.deposits=arr(g.deposits)});
   state.budgets=state.budgets&&typeof state.budgets==='object'&&!Array.isArray(state.budgets)?state.budgets:{};
   state.cats=arr(state.cats).length?arr(state.cats).map(String):[...DEFAULT_CATS];
+  if(!state.categoryUpgradeV2){state.cats=[...new Set([...state.cats,...NEW_CATS])];state.categoryUpgradeV2=true}
   state.rates={USD:3.7,GBP:4.6,...(state.rates||{})};
   state.theme=state.theme||'auto';
   state.recurring=arr(state.recurring);
@@ -136,7 +138,7 @@ normalize();
 const persist=()=>{try{localStorage.setItem('mm',JSON.stringify(state))}catch(e){alert('לא ניתן לשמור בדפדפן. הנתונים לא גובו.')}};
 let pushTimer;
 const save=()=>{state.updatedAt=Date.now();persist();const c=syncCfg();if(c.url&&c.token){clearTimeout(pushTimer);pushTimer=setTimeout(()=>syncNow(true),3000)}};
-const ui={rem:[],syncMsg:'',imp:null,tab:'home',month:curMonth,showForm:false,editId:null,q:'',range:6,hcat:'',budCat:'',budAmt:''};
+const ui={rem:[],syncMsg:'',imp:null,tab:'home',month:curMonth,showForm:false,editId:null,q:'',range:6,hcat:'',homeCat:'',budCat:'',budAmt:''};
 
 /* ---------- helpers ---------- */
 const nf=new Intl.NumberFormat('he-IL',{style:'currency',currency:'ILS',minimumFractionDigits:0,maximumFractionDigits:2});
@@ -188,7 +190,7 @@ const upcoming=()=>{const day=Number(today().slice(8)),last=dim(curMonth);
   return state.recurring.filter(r=>r.active&&r.type!=='income'&&Math.min(Number(r.day)||1,last)>day).sort((a,b)=>a.day-b.day)};
 
 /* ---------- CSV import ---------- */
-const KEYWORDS={'אוכל':['סופר','שופרסל','רמי לוי','מגה','יוחננוף','מסעדה','קפה','וולט','wolt','פיצה','מאפי','ויקטורי','אושר עד','תן ביס','10bis'],
+const KEYWORDS={'משכנתא':['משכנתא','משכנתה','mortgage'],'ביטוח':['ביטוח','הראל','מנורה מבטחים','הפניקס','מגדל ביטוח','כלל ביטוח','ליברה','ביטוח ישיר'],'מינויים':['netflix','נטפליקס','spotify','ספוטיפיי','chatgpt','openai','disney+','youtube premium','apple.com/bill','google one','מנוי'],'רכב':['דלק','פז ','סונול','דור אלון','מוסך','טסט לרכב','פנגו','סלופארק','חניה','כביש 6','ליסינג'],'ילדים וחינוך':['גן ילדים','צהרון','מעון','בית ספר','חוג','שכר לימוד'],'חשבונות בית':['ארנונה','חברת חשמל','מקורות','תאגיד מים','ועד בית','פזגז','אמישראגז'],'תקשורת':['בזק','פרטנר','סלקום','פלאפון','hot mobile','הוט'],'חופשות':['מלון','booking.com','airbnb','אל על','ישראייר','ארקיע'],'הלוואות ועמלות':['הלוואה','עמלת','עמלות','ריבית'],'מתנות ותרומות':['תרומה','מתנה'],'אוכל':['סופר','שופרסל','רמי לוי','מגה','יוחננוף','מסעדה','קפה','וולט','wolt','פיצה','מאפי','ויקטורי','אושר עד','תן ביס','10bis'],
   'תחבורה':['דלק','פז ','סונול','דור אלון','רב-קו','רב קו','gett','חניה','אחוזות החוף','כביש 6','מוניות','פנגו','סלופארק'],
   'בילויים':['סינמה','קולנוע','netflix','spotify','הופעה','yes planet','לב הכוכבים','פלייסטיישן','steam'],
   'בריאות':['סופר-פארם','סופר פארם','מכבי','כללית','מאוחדת','לאומית','בית מרקחת','ניו פארם'],
@@ -306,9 +308,14 @@ function viewHome(){
   bud.forEach(b=>{h+=`<div class="alert ${b.s>b.l?'bad':''}"><span>${b.s>b.l?'🔴':'🟠'}</span><span>${esc(b.c)}: ${b.s>b.l?`חריגה של ${m$(b.s-b.l)}`:`נוצלו ${pct(b.s,b.l)}% מהתקציב`}</span></div>`});
   const entries=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
   if(entries.length){
-    const top=entries.slice(0,6).map(([c,v])=>({l:c,v,c:color(c)}));
-    const rest=entries.slice(6).reduce((s,[,v])=>s+v,0);if(rest>0)top.push({l:'שאר',v:rest,c:'#94a3b8'});
-    h+=`<section class="card"><h2>לאן הלך הכסף</h2><div class="donutwrap">${donut(top,'סה״כ',m$(t.exp))}<div class="legend">${top.map(i=>`<div><span class="dot" style="background:${i.c}"></span><span class="n">${esc(i.l)}</span><b class="num">${pct(i.v,t.exp)}%</b></div>`).join('')}</div></div></section>`;
+    const top=entries.map(([c,v])=>({l:c,v,c:color(c)}));
+    const selected=ui.homeCat;
+    const details=inMonth(k).filter(x=>!isInc(x)&&(!selected||(x.category||'אחר')===selected)).sort((a,b)=>b.date.localeCompare(a.date));
+    h+=`<section class="card"><h2>לאן הלך הכסף</h2><div class="donutwrap">${donut(top,'סה״כ',m$(t.exp))}<div class="legend">${top.map(i=>`<button type="button" class="btn ghost" data-a="homeCat" data-n="${esc(i.l)}" aria-pressed="${selected===i.l}" style="display:flex;align-items:center;gap:6px;margin:3px 0;padding:7px;min-height:0;text-align:right"><span class="dot" style="background:${i.c}"></span><span style="flex:1">${esc(i.l)}</span><b class="num">${pct(i.v,t.exp)}%</b></button>`).join('')}</div></div>
+    <label>פילוח הוצאות<select data-c="homeCat"><option value="">כל הקטגוריות</option>${[...new Set([...state.cats,...entries.map(([c])=>c)])].map(c=>`<option value="${esc(c)}" ${selected===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+    <div class="between"><b>${esc(selected||'כל ההוצאות')} · ${details.length} פעולות</b><b>${m$(details.reduce((sum,x)=>sum+ils(x),0))}</b></div>
+    ${details.length?details.map(x=>`<div class="row" style="flex-wrap:wrap"><div class="rm"><b>${esc(x.note||x.name||x.category||'אחר')}</b><small>${esc(x.date)}</small></div><b class="num">${money(ils(x))}</b><select aria-label="קטגוריה" data-c="homeTxCat" data-id="${esc(x.id)}" style="width:100%;margin:0">${[...new Set([...state.cats,x.category||'אחר'])].map(c=>`<option value="${esc(c)}" ${c===(x.category||'אחר')?'selected':''}>${esc(c)}</option>`).join('')}</select></div>`).join(''):'<p>אין הוצאות בקטגוריה בחודש זה.</p>'}</section>`;
+
   }
   const ks=monthsBack(6),data=ks.map(x=>({k:x,...totals(x)})).map(x=>({k:x.k,a:x.inc,b:x.exp}));
   if(state.tx.length)h+=`<section class="card"><h2>6 חודשים אחרונים</h2>${bars(data,true)}<div class="key"><span><i style="background:var(--good)"></i>הכנסות</span><span><i style="background:var(--bad)"></i>הוצאות</span></div></section>`;
@@ -455,6 +462,7 @@ function render(){
 /* ---------- actions ---------- */
 const actions={
   tab:el=>{ui.tab=el.dataset.t;ui.showForm=false;ui.editId=null;render();scrollTo(0,0)},
+  homeCat:el=>{ui.homeCat=ui.homeCat===el.dataset.n?'':el.dataset.n;render()},
   mprev:()=>{ui.month=shift(ui.month,-1);render()},
   mnext:()=>{if(ui.month<curMonth){ui.month=shift(ui.month,1);render()}},
   addTx:()=>{ui.tab='tx';ui.showForm=true;ui.editId=null;render();scrollTo(0,0)},
@@ -537,6 +545,8 @@ async function readExpenseFile(file){
 }
 document.addEventListener('change',async e=>{
   const c=e.target.dataset.c;
+  if(c==='homeCat'){ui.homeCat=e.target.value;render()}
+  if(c==='homeTxCat'){const t=state.tx.find(x=>String(x.id)===e.target.dataset.id);if(t){t.category=e.target.value;save();render()}}
   if(c==='hcat'){ui.hcat=e.target.value;render()}
   if(c==='theme'){state.theme=e.target.value;save();render()}
   if(c==='impcol'){ui.imp[e.target.dataset.k]=Number(e.target.value);render()}
@@ -547,7 +557,7 @@ document.addEventListener('change',async e=>{
   if(c==='import'){const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{
     const d=JSON.parse(r.result);if(!d||typeof d!=='object')throw 0;
     if(!confirm('לשחזר מהגיבוי? הנתונים הנוכחיים יוחלפו.'))return;
-    state={tx:arr(d.tx),invest:arr(d.invest),goals:arr(d.goals),budgets:d.budgets,cats:d.cats,rates:d.rates,theme:d.theme};normalize();save();render()
+    state={tx:arr(d.tx),invest:arr(d.invest),goals:arr(d.goals),budgets:d.budgets,cats:d.cats,categoryUpgradeV2:d.categoryUpgradeV2,rates:d.rates,theme:d.theme};normalize();save();render()
   }catch(err){alert('קובץ הגיבוי לא תקין.')}};r.readAsText(file)}
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
