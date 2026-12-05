@@ -112,7 +112,7 @@ const curMonth=mk(today());
 const shift=(k,n)=>{const[y,m]=k.split('-').map(Number);const d=new Date(y,m-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
 const mLabel=(k,short)=>{const[y,m]=k.split('-').map(Number);return new Intl.DateTimeFormat('he-IL',short?{month:'short'}:{month:'long',year:'numeric'}).format(new Date(y,m-1,1))};
 const CUR={ILS:'שקל',USD:'דולר',GBP:'לירה שטרלינג'};
-const DEFAULT_CATS=['אוכל','משכנתא','דיור','ביטוח','רכב','תחבורה','בילויים','מינויים','בריאות','קניות','ילדים וחינוך','חשבונות בית','תקשורת','חופשות','הלוואות ועמלות','מתנות ותרומות','אחר'];
+const DEFAULT_CATS=['אוכל','משכנתא','דיור','ביטוח','רכב','תחבורה','בילויים','מינויים','בריאות','קניות','ילדים וחינוך','חשבונות בית','תקשורת','חופשות','הלוואות ועמלות','מתנות ותרומות','כלבים','אחר'];
 const NEW_CATS=['משכנתא','ביטוח','רכב','מינויים','ילדים וחינוך','חשבונות בית','תקשורת','חופשות','הלוואות ועמלות','מתנות ותרומות'];
 const PAL=['#0f766e','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6','#84cc16','#f97316','#64748b'];
 
@@ -129,6 +129,7 @@ function normalize(){
   state.budgets=state.budgets&&typeof state.budgets==='object'&&!Array.isArray(state.budgets)?state.budgets:{};
   state.cats=arr(state.cats).length?arr(state.cats).map(String):[...DEFAULT_CATS];
   if(!state.categoryUpgradeV2){state.cats=[...new Set([...state.cats,...NEW_CATS])];state.categoryUpgradeV2=true}
+  if(!state.categoryUpgradeV3){state.cats=[...new Set([...state.cats,'כלבים'])];state.categoryUpgradeV3=true}
   state.rates={USD:3.7,GBP:4.6,...(state.rates||{})};
   state.theme=state.theme||'auto';
   state.recurring=arr(state.recurring);
@@ -190,7 +191,7 @@ const upcoming=()=>{const day=Number(today().slice(8)),last=dim(curMonth);
   return state.recurring.filter(r=>r.active&&r.type!=='income'&&Math.min(Number(r.day)||1,last)>day).sort((a,b)=>a.day-b.day)};
 
 /* ---------- CSV import ---------- */
-const KEYWORDS={'משכנתא':['משכנתא','משכנתה','mortgage'],'ביטוח':['ביטוח','הראל','מנורה מבטחים','הפניקס','מגדל ביטוח','כלל ביטוח','ליברה','ביטוח ישיר'],'מינויים':['netflix','נטפליקס','spotify','ספוטיפיי','chatgpt','openai','disney+','youtube premium','apple.com/bill','google one','מנוי'],'רכב':['דלק','פז ','סונול','דור אלון','מוסך','טסט לרכב','פנגו','סלופארק','חניה','כביש 6','ליסינג'],'ילדים וחינוך':['גן ילדים','צהרון','מעון','בית ספר','חוג','שכר לימוד'],'חשבונות בית':['ארנונה','חברת חשמל','מקורות','תאגיד מים','ועד בית','פזגז','אמישראגז'],'תקשורת':['בזק','פרטנר','סלקום','פלאפון','hot mobile','הוט'],'חופשות':['מלון','booking.com','airbnb','אל על','ישראייר','ארקיע'],'הלוואות ועמלות':['הלוואה','עמלת','עמלות','ריבית'],'מתנות ותרומות':['תרומה','מתנה'],'אוכל':['סופר','שופרסל','רמי לוי','מגה','יוחננוף','מסעדה','קפה','וולט','wolt','פיצה','מאפי','ויקטורי','אושר עד','תן ביס','10bis'],
+const KEYWORDS={ 'כלבים':['וטרינר','וטרינריה','כלבים','מזון לכלב','אוכל לכלב','מספרת כלבים','פנסיון כלבים','אילוף כלבים','pet shop','petshop','dog food','אניפט','פט ביי'],'משכנתא':['משכנתא','משכנתה','mortgage'],'ביטוח':['ביטוח','הראל','מנורה מבטחים','הפניקס','מגדל ביטוח','כלל ביטוח','ליברה','ביטוח ישיר'],'מינויים':['netflix','נטפליקס','spotify','ספוטיפיי','chatgpt','openai','disney+','youtube premium','apple.com/bill','google one','מנוי'],'רכב':['דלק','פז ','סונול','דור אלון','מוסך','טסט לרכב','פנגו','סלופארק','חניה','כביש 6','ליסינג'],'ילדים וחינוך':['גן ילדים','צהרון','מעון','בית ספר','חוג','שכר לימוד'],'חשבונות בית':['ארנונה','חברת חשמל','מקורות','תאגיד מים','ועד בית','פזגז','אמישראגז'],'תקשורת':['בזק','פרטנר','סלקום','פלאפון','hot mobile','הוט'],'חופשות':['מלון','booking.com','airbnb','אל על','ישראייר','ארקיע'],'הלוואות ועמלות':['הלוואה','עמלת','עמלות','ריבית'],'מתנות ותרומות':['תרומה','מתנה'],'אוכל':['סופר','שופרסל','רמי לוי','מגה','יוחננוף','מסעדה','קפה','וולט','wolt','פיצה','מאפי','ויקטורי','אושר עד','תן ביס','10bis'],
   'תחבורה':['דלק','פז ','סונול','דור אלון','רב-קו','רב קו','gett','חניה','אחוזות החוף','כביש 6','מוניות','פנגו','סלופארק'],
   'בילויים':['סינמה','קולנוע','netflix','spotify','הופעה','yes planet','לב הכוכבים','פלייסטיישן','steam'],
   'בריאות':['סופר-פארם','סופר פארם','מכבי','כללית','מאוחדת','לאומית','בית מרקחת','ניו פארם'],
@@ -557,7 +558,7 @@ document.addEventListener('change',async e=>{
   if(c==='import'){const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{
     const d=JSON.parse(r.result);if(!d||typeof d!=='object')throw 0;
     if(!confirm('לשחזר מהגיבוי? הנתונים הנוכחיים יוחלפו.'))return;
-    state={tx:arr(d.tx),invest:arr(d.invest),goals:arr(d.goals),budgets:d.budgets,cats:d.cats,categoryUpgradeV2:d.categoryUpgradeV2,rates:d.rates,theme:d.theme};normalize();save();render()
+    state={tx:arr(d.tx),invest:arr(d.invest),goals:arr(d.goals),budgets:d.budgets,cats:d.cats,categoryUpgradeV2:d.categoryUpgradeV2,categoryUpgradeV3:d.categoryUpgradeV3,rates:d.rates,theme:d.theme};normalize();save();render()
   }catch(err){alert('קובץ הגיבוי לא תקין.')}};r.readAsText(file)}
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
